@@ -7,3 +7,4 @@
 Web: buka index.html.  Desktop: npm install && npm start.
 Installer di Windows: npm install && npm run dist  (hasil di dist/).
 Di Linux/macOS: npx electron-builder --win dir --x64, lalu makensis installer.nsi
+You can customize the appearance however you like; if you’d prefer to use a different application, just let us know.
