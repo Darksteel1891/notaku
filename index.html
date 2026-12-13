@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Notaku – Piano & Pemutar MIDI</title>
+<meta name="claude:search" content="Notaku adalah piano virtual dan pemutar MIDI di browser. Mainkan piano dengan keyboard komputer atau layar sentuh, buka file .mid tanpa batas, atau tempel sheet teks gaya Virtual Piano lalu putar dan simpan sebagai .mid. Tampilan not jatuh pada latar teal gelap.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#08181e;--panel:#10252d;--panel2:#15343e;--ink:#edf7f4;--mute:#96aaa9;--key:#f5f3eb;--blk:#14232a;--acc:#f2b84b;--acc2:#ffd56f;--fall:#68d8c1;--line:#294650;--shadow:0 18px 50px rgba(0,0,0,.22);box-sizing:border-box}
+@media(prefers-color-scheme:light){:root:not([data-theme=dark]){--bg:#edf5f3;--panel:#dbeae7;--panel2:#edf5f3;--ink:#15343d;--mute:#5a7476;--line:#bfd1ce;--shadow:0 18px 50px rgba(29,73,77,.12);--fall:#168f7a}}
+:root[data-theme=dark]{--bg:#08181e;--panel:#10252d;--panel2:#15343e;--ink:#edf7f4;--mute:#96aaa9;--line:#294650;--shadow:0 18px 50px rgba(0,0,0,.22);--fall:#68d8c1}
+:root[data-theme=light]{--bg:#edf5f3;--panel:#dbeae7;--panel2:#edf5f3;--ink:#15343d;--mute:#5a7476;--line:#bfd1ce;--shadow:0 18px 50px rgba(29,73,77,.12);--fall:#168f7a}
+*{box-sizing:border-box}
+html{scroll-padding-top:16px}
+body{margin:0;background:radial-gradient(circle at 50% -20%,rgba(104,216,193,.10),transparent 38%),var(--bg);color:var(--ink);font:15px/1.45 Inter,Segoe UI,system-ui,-apple-system,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:18px}
+.topbar{height:52px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px}.brand-mark{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#183038;font-weight:900;box-shadow:0 8px 22px rgba(242,184,75,.16)}
+h1{font-size:1.15rem;margin:0;letter-spacing:-.02em}.brand .sub{margin:0;font-size:.78rem}
+.sub{color:var(--mute);margin:0}
+.icon-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer}
+.canvas-card{border:1px solid var(--line);border-radius:16px;padding:8px;background:var(--panel);box-shadow:var(--shadow)}
+canvas{display:block;width:100%;height:48vh;min-height:280px;max-height:480px;border-radius:10px;background:var(--panel);touch-action:none}
+.transport{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 2px 2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.transport .bar:first-of-type{flex:1}
+.status{display:inline-flex;align-items:center;min-width:0;flex:1;min-height:36px;padding:7px 12px;border-radius:9px;background:var(--panel2);color:var(--mute);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+button,.btn{font:inherit;min-height:38px;background:var(--acc);color:#1b1b1b;border:0;border-radius:9px;padding:8px 13px;cursor:pointer;font-weight:800;transition:.16s ease}
+button:hover,.btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+button:active,.btn:active{transform:translateY(0)}
+button.alt,.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,.icon-btn:focus-visible{outline:3px solid rgba(242,184,75,.55);outline-offset:2px}
+label{color:var(--mute);display:flex;gap:7px;align-items:center;white-space:nowrap}
+input[type=file]{display:none}
+input[type=number]{width:64px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 8px}
+input[type=range]{accent-color:var(--acc);width:100px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(280px,.75fr);gap:12px;margin-top:12px}
+.workspace:has(.auto-card[hidden]){grid-template-columns:1fr}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.card h2{font-size:.92rem;margin:0}.card-hint{color:var(--mute);font-size:.78rem}
+textarea{width:100%;height:138px;resize:vertical;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:10px;font:13px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace}
+.auto-card p.sub{font-size:.82rem;margin:0 0 10px}
+.auto-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.auto-grid label{justify-content:space-between;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--panel2)}
+.auto-actions{display:flex;gap:8px;margin-top:9px}.auto-actions button{flex:1}
+@media(max-width:760px){main{padding:10px}.topbar{height:46px}.workspace{grid-template-columns:1fr}.canvas-card{padding:6px}canvas{height:42vh;min-height:220px}.status{order:-1;flex-basis:100%}.transport{padding-top:8px}.transport .bar:first-of-type{flex-basis:100%}.transport .bar:first-of-type button{flex:1}}
+@media(max-width:480px){.brand .sub{display:none}.auto-grid{grid-template-columns:1fr}.workspace{margin-top:8px}.card{padding:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark">N</div><div><h1>Notaku</h1><p class="sub">Piano & pemutar MIDI</p></div></div>
+  <button class="icon-btn" id="theme" type="button" title="Ubah tema" aria-label="Ubah tema">◐</button>
+</header>
+<section class="canvas-card">
+  <canvas id="c" aria-label="Piano dan not jatuh"></canvas>
+  <div class="transport">
+    <div class="bar">
+      <label class="btn alt" for="f" tabindex="0" id="fl">Buka .mid</label><input type="file" id="f" accept=".mid,.midi">
+      <button id="pp">Putar</button><button class="alt" id="rs">Ulang</button>
+      <label>Kecepatan <input type="range" id="sp" min=".4" max="1.6" step=".05" value="1"><span id="spv">1.0×</span></label>
+    </div>
+    <div id="st" class="status" role="status">Belum ada lagu. Buka .mid atau tempel sheet.</div>
+  </div>
+</section>
+<div class="workspace">
+  <section class="card">
+    <div class="card-head"><h2>Sheet teks</h2><span class="card-hint">Virtual Piano</span></div>
+    <textarea id="tx" spellcheck="false" placeholder="Contoh: 5 9 r w 9 r w 9&#10;t w 9 r w 9 r 9&#10;[18] w u t w u t w"></textarea>
+    <div class="bar" style="margin-top:8px"><label>Tempo <input type="number" id="bpm" value="92" min="40" max="220"> BPM</label>
+    <button id="ld">Muat sheet</button><button class="alt" id="sv">Simpan .mid</button></div>
+  </section>
+  <section class="card auto-card" id="auto" hidden>
+    <div class="card-head"><h2>Main otomatis</h2><span class="card-hint">Desktop</span></div>
+    <p class="sub">Klik jendela game setelah Mulai. F8 atau Berhenti untuk menghentikan.</p>
+    <div class="auto-grid">
+      <label>Hitung mundur <input type="number" id="dl" value="5" min="3" max="30"></label>
+      <label>Halus <span><input type="range" id="human" value="40" min="0" max="100" step="5"><span id="humanv">40%</span></span></label>
+    </div>
+    <div class="auto-actions"><button id="ag">Mulai otomatis</button><button class="alt" id="as">Berhenti</button></div>
+  </section>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$("c"),g=cv.getContext("2d"),st=$("st");
+const K="1234567890qwertyuiopasdfghjklzxcvbnm",WS=[0,2,4,5,7,9,11],SH="!@#$%^&*()",LO=36,HI=96,AHEAD=3;
+const isB=p=>[1,3,6,8,10].includes(p%12);
+function pitch(c){let s=0,i=SH.indexOf(c);if(i>=0){c="1234567890"[i];s=1}else if(/[A-Z]/.test(c)){c=c.toLowerCase();s=1}i=K.indexOf(c);return i<0?null:36+12*(i/7|0)+WS[i%7]+s}
+/* audio */
+let ac;const lit=new Map();
+function play(p,v=.8,d=.6){ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state=="suspended")ac.resume();
+ const t=ac.currentTime,f=440*2**((p-69)/12),o=ac.createOscillator(),o2=ac.createOscillator(),gn=ac.createGain(),lp=ac.createBiquadFilter();
+ o.type="triangle";o2.type="sine";o.frequency.value=f;o2.frequency.value=f*2;lp.type="lowpass";lp.frequency.value=Math.min(8000,f*6);
+ const len=Math.max(d,.25)+.5;gn.gain.setValueAtTime(0,t);gn.gain.linearRampToValueAtTime(.28*v,t+.006);gn.gain.exponentialRampToValueAtTime(.05*v,t+Math.max(d,.2));gn.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.connect(lp);o2.connect(lp);lp.connect(gn);gn.connect(ac.destination);o.start(t);o2.start(t);o.stop(t+len+.05);o2.stop(t+len+.05);
+ lit.set(p,performance.now()+Math.max(d,.15)*1000)}
+/* data */
+let notes=[],pos=0,playing=false,last=0,speed=1;
+const fold=p=>{while(p<LO)p+=12;while(p>HI)p-=12;return p};
+function setNotes(n,msg){notes=n.map(o=>({...o,p:fold(o.p)})).sort((a,b)=>a.t-b.t);pos=-1;playing=false;$("pp").textContent="Putar";st.textContent=msg+" · "+notes.length+" not, "+(notes.length?Math.round(Math.max(...notes.map(o=>o.t+o.d))):0)+" detik"}
+function parseSheet(txt,bpm){const E=30/bpm;let t=0,prev=[],out=[];
+ for(const line of txt.split("\n"))for(const gr of line.trim().split(/\s+/)){if(!gr)continue;
+  const tk=[...gr.matchAll(/\[([^\]]*)\]|(-)|(.)/g)].map(m=>m[2]?null:(m[1]??m[3])),hd=tk.includes(null),n=tk.length,sl=hd?n:Math.ceil(n/2),d=hd?E:sl*E/n;
+  for(const k of tk){if(k===null)prev.forEach(o=>o.d=t+d-o.t);else{const ps=[...new Set([...k].map(pitch).filter(p=>p!=null))];if(ps.length){prev=ps.map(p=>({t,d,p,v:.7+Math.random()*.2}));out.push(...prev)}}t+=d}}
+ return out}
+function readMidi(b){const v=new DataView(b),u=new Uint8Array(b);if(String.fromCharCode(...u.slice(0,4))!="MThd")throw 0;
+ const div=v.getUint16(12),nt=v.getUint16(10);let pos=14,ev=[],tm=[[0,500000]];
+ for(let k=0;k<nt;k++){const len=v.getUint32(pos+4),end=pos+8+len;pos+=8;let tick=0,run=0;
+  const vq=()=>{let x=0,c;do{c=u[pos++];x=x<<7|c&127}while(c&128);return x};
+  while(pos<end){tick+=vq();let s=u[pos];if(s<128)s=run;else pos++;
+   if(s==255){const ty=u[pos++],l=vq();if(ty==81)tm.push([tick,u[pos]<<16|u[pos+1]<<8|u[pos+2]]);pos+=l}
+   else if(s==240||s==247){pos+=vq()}
+   else{run=s;const h=s>>4,ch=s&15;if(h==9||h==8){ev.push({tick,p:u[pos],on:h==9&&u[pos+1]>0,v:u[pos+1],ch});pos+=2}else pos+=(h==12||h==13)?1:2}}
+  pos=end}
+ tm.sort((a,b)=>a[0]-b[0]);const sec=T=>{let s=0,lt=0,us=500000;for(const[t,m]of tm){if(t>T)break;s+=(t-lt)*us/div/1e6;lt=t;us=m}return s+(T-lt)*us/div/1e6};
+ ev.sort((a,b)=>a.tick-b.tick);const open={},out=[];
+ for(const e of ev){if(e.ch==9)continue;const key=e.ch*128+e.p;if(e.on)(open[key]=open[key]||[]).push(e);else if(open[key]?.length){const o=open[key].shift(),t=sec(o.tick);out.push({t,d:Math.max(.05,sec(e.tick)-t),p:o.p,v:o.v/127})}}
+ return out}
+function toMidi(ns){const Q=480,bytes=[];const vl=x=>{const b=[x&127];while(x>>=7)b.push(x&127|128);return b.reverse()};
+ const m=[];ns.forEach(o=>{const a=Math.round(o.t*960),z=Math.max(a+20,Math.round((o.t+o.d)*960)-10);m.push([a,1,o.p,Math.round(60+o.v*50)],[z,0,o.p,0])});
+ m.sort((x,y)=>x[0]-y[0]||x[1]-y[1]);let tr=[0,255,81,3,7,161,32,0,192,0],lt=0;
+ m.forEach(([t,on,p,v])=>{tr.push(...vl(t-lt),on?144:128,p,v);lt=t});tr.push(0,255,47,0);
+ const h=[77,84,104,100,0,0,0,6,0,0,0,1,Q>>8,Q&255,77,84,114,107,tr.length>>>24,tr.length>>16&255,tr.length>>8&255,tr.length&255];return new Blob([new Uint8Array([...h,...tr])],{type:"audio/midi"})}
+/* ui */
+$("f").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{setNotes(readMidi(await f.arrayBuffer()),f.name)}catch(x){st.textContent="File tidak bisa dibaca. Pastikan formatnya .mid"}};
+$("fl").onkeydown=e=>{if(e.key=="Enter")$("f").click()};
+$("ld").onclick=()=>{const n=parseSheet($("tx").value,+$("bpm").value||92);n.length?setNotes(n,"Sheet"):st.textContent="Sheet kosong atau tidak dikenali."};
+$("sv").onclick=()=>{if(!notes.length)$("ld").click();if(!notes.length)return;const a=document.createElement("a");a.href=URL.createObjectURL(toMidi(notes));a.download="notaku.mid";document.body.appendChild(a);a.click();a.remove();st.textContent="Jika unduhan tidak muncul, buka halaman ini di tab sendiri."};
+$("pp").onclick=()=>{if(!notes.length)return;if(pos<0)pos=0;playing=!playing;$("pp").textContent=playing?"Jeda":"Putar";last=performance.now();if(playing){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}};
+$("rs").onclick=()=>{pos=-1;now=0;playing=false;$("pp").textContent="Putar"};
+$("sp").oninput=e=>{speed=+e.target.value;$("spv").textContent=speed.toFixed(1)+"×"};
+$("theme").onclick=()=>{const next=document.documentElement.dataset.theme=="light"?"dark":"light";document.documentElement.dataset.theme=next;localStorage.setItem("notaku-theme",next)};
+document.documentElement.dataset.theme=localStorage.getItem("notaku-theme")||(matchMedia("(prefers-color-scheme:light)").matches?"light":"dark");
+addEventListener("keydown",e=>{if(e.target.tagName=="TEXTAREA"||e.target.tagName=="INPUT"||e.repeat||e.ctrlKey||e.metaKey)return;const p=pitch(e.key);if(p!=null)play(p,.8,.6)});
+if(window.notakuAuto){$("auto").hidden=false;notakuAuto.onStatus(m=>st.textContent=m);
+$("human").oninput=e=>$("humanv").textContent=e.target.value+"%";
+$("ag").onclick=async()=>{st.textContent=await notakuAuto.start($("tx").value,+$("bpm").value||92,+$("dl").value||5,+$("human").value||0)};
+$("as").onclick=async()=>{st.textContent=await notakuAuto.stop()}}
+/* draw */
+let now=0,W,H,KH,wk,pos2={};
+function layout(){const r=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);KH=Math.min(150,H*.28);let n=0;for(let p=LO;p<=HI;p++)if(!isB(p))n++;wk=W/n;let i=0;for(let p=LO;p<=HI;p++){if(!isB(p)){pos2[p]=[i*wk,wk,0];i++}else pos2[p]=[i*wk-wk*.3,wk*.6,1]}}
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function frame(ts){const dt=(ts-last)/1000;last=ts;
+ if(playing){now+=dt*speed;while(pos<notes.length&&notes[pos].t<=now){const o=notes[pos++];play(o.p,o.v,o.d)}if(pos>=notes.length&&now>(notes.at(-1)?.t||0)+2){playing=false;$("pp").textContent="Putar"}}
+ g.clearRect(0,0,W,H);const top=H-KH,fall=css("--fall"),acc=css("--acc");
+ g.strokeStyle=css("--line");g.lineWidth=1;for(let p=LO;p<=HI;p++)if(p%12==0){g.beginPath();g.moveTo(pos2[p][0],0);g.lineTo(pos2[p][0],top);g.stroke()}
+ for(const o of notes){const y1=top-(o.t-now)/AHEAD*top,y0=top-(o.t+o.d-now)/AHEAD*top;if(y1<0||y0>top)continue;const q=pos2[o.p],h=Math.max(6,y1-y0);g.fillStyle=fall;g.globalAlpha=.55+.4*o.v;g.beginPath();g.roundRect(q[0]+(q[2]?0:2),y0,q[1]-(q[2]?0:4),h,4);g.fill();g.globalAlpha=1}
+ const tn=performance.now();
+ for(let p=LO;p<=HI;p++)if(!isB(p)){const q=pos2[p];g.fillStyle=lit.get(p)>tn?acc:css("--key");g.fillRect(q[0]+1,top,q[1]-2,KH)}
+ for(let p=LO;p<=HI;p++)if(isB(p)){const q=pos2[p];g.fillStyle=lit.get(p)>tn?acc:css("--blk");g.fillRect(q[0],top,q[1],KH*.62)}
+ requestAnimationFrame(frame)}
+cv.addEventListener("pointerdown",e=>{const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(y<H-KH)return;let hit=null;
+ for(let p=LO;p<=HI;p++)if(isB(p)){const q=pos2[p];if(x>=q[0]&&x<=q[0]+q[1]&&y<H-KH+KH*.62)hit=p}
+ if(hit==null)for(let p=LO;p<=HI;p++)if(!isB(p)){const q=pos2[p];if(x>=q[0]&&x<q[0]+q[1])hit=p}
+ if(hit!=null)play(hit,.85,.8)});
+addEventListener("resize",layout);layout();last=performance.now();requestAnimationFrame(frame);
+</script></body></html>

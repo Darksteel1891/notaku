@@ -1,0 +1,48 @@
+{
+  "name": "notaku",
+  "productName": "Notaku",
+  "version": "1.0.0",
+  "description": "Piano virtual dan pemutar MIDI",
+  "author": "Notaku",
+  "main": "main.js",
+  "build": {
+    "appId": "com.notaku.piano",
+    "productName": "Notaku",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "artifactName": "Notaku-Setup-${version}.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "auto",
+        "to": "auto"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  }
+}
